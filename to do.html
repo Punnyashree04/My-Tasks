@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animated To Do</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(270deg,#89f7fe,#66a6ff,#89f7fe);
+    background-size:600% 600%;
+    animation:bgMove 10s ease infinite;
+}
+
+@keyframes bgMove{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+.container{
+    width:380px;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 15px 30px rgba(0,0,0,0.2);
+    animation:float 3s ease-in-out infinite;
+}
+
+@keyframes float{
+    0%,100%{transform:translateY(0);}
+    50%{transform:translateY(-8px);}
+}
+
+h2{
+    text-align:center;
+    margin-bottom:15px;
+}
+
+/* input */
+.input-area{
+    display:flex;
+    margin-bottom:15px;
+}
+
+.input-area input{
+    flex:1;
+    padding:10px;
+    border:2px solid #ddd;
+    border-radius:6px 0 0 6px;
+    outline:none;
+    transition:0.3s;
+}
+
+.input-area input:focus{
+    border-color:#66a6ff;
+    box-shadow:0 0 8px rgba(102,166,255,0.5);
+}
+
+.input-area button{
+    padding:10px 15px;
+    border:none;
+    background:#66a6ff;
+    color:white;
+    border-radius:0 6px 6px 0;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.input-area button:hover{
+    background:#4d8df5;
+    box-shadow:0 0 10px rgba(102,166,255,0.6);
+}
+
+.input-area button:active{
+    transform:scale(0.9);
+}
+
+/* stats */
+.stats{
+    display:flex;
+    justify-content:space-between;
+    font-size:14px;
+    margin-bottom:10px;
+}
+
+/* reminder */
+.reminder{
+    text-align:center;
+    font-size:13px;
+    margin-bottom:10px;
+    font-weight:bold;
+}
+
+/* list */
+ul{
+    list-style:none;
+    max-height:250px;
+    overflow-y:auto;
+}
+
+li{
+    background:#f2f2f2;
+    margin:8px 0;
+    padding:10px;
+    border-radius:6px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    cursor:pointer;
+    transition:0.3s;
+    animation:fadeIn 0.4s ease;
+}
+
+li:hover{
+    transform:translateY(-3px) scale(1.02);
+    background:#e8f0ff;
+}
+
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(15px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+li.completed{
+    text-decoration:line-through;
+    color:gray;
+    background:#dfe6e9;
+    transform:scale(0.98);
+}
+
+/* delete button */
+.delete{
+    border:none;
+    background:#824dff;
+    color:white;
+    padding:5px 8px;
+    border-radius:4px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.delete:hover{
+    background:#0092e6;
+    transform:scale(1.1);
+}
+
+/* remove animation */
+li.removing{
+    animation:fadeOut 0.3s forwards;
+}
+
+@keyframes fadeOut{
+    to{opacity:0; transform:translateX(40px);}
+}
+/* celebration popup */
+.celebrate {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #4CAF50;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    animation: pop 0.5s ease, fadeAway 3s forwards;
+    z-index: 1000;
+}
+
+@keyframes pop {
+    from { transform: translateX(-50%) scale(0.5); opacity: 0; }
+    to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+@keyframes fadeAway {
+    0% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; top: 0; }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>✨ My Tasks</h2>
+
+    <div class="input-area">
+        <input type="text" id="taskInput" placeholder="Enter task...">
+        <button onclick="addTask()">Add</button>
+    </div>
+
+    <div class="stats">
+        <span id="pending">Pending: 0</span>
+        <span id="completed">Completed: 0</span>
+    </div>
+
+    <div class="reminder" id="reminder"></div>
+
+    <ul id="taskList"></ul>
+</div>
+
+<script>
+const input = document.getElementById("taskInput");
+const list = document.getElementById("taskList");
+const pendingCount = document.getElementById("pending");
+const completedCount = document.getElementById("completed");
+const reminder = document.getElementById("reminder");
+
+// Load
+window.onload = function(){
+    list.innerHTML = localStorage.getItem("tasks") || "";
+    attachEvents();
+    updateStats();
+};
+
+function save(){
+    localStorage.setItem("tasks", list.innerHTML);
+}
+
+function addTask(){
+    if(input.value.trim()==="") return;
+
+    const li = document.createElement("li");
+    li.innerHTML = `
+        <span class="text">📝 ${input.value}</span>
+        <button class="delete">❌</button>
+    `;
+
+    list.appendChild(li);
+    input.value="";
+
+    attachEvents();
+    updateStats();
+    save();
+}
+
+function attachEvents(){
+    document.querySelectorAll("li").forEach(li=>{
+        li.onclick = function(e){
+            if(e.target.tagName !== "BUTTON"){
+                this.classList.toggle("completed");
+
+                const text = this.querySelector(".text");
+                if(this.classList.contains("completed")){
+                    text.innerHTML = text.innerHTML.replace("📝","✅");
+                }else{
+                    text.innerHTML = text.innerHTML.replace("✅","📝");
+                }
+
+                updateStats();
+                save();
+            }
+        };
+    });
+
+    document.querySelectorAll(".delete").forEach(btn=>{
+        btn.onclick = function(){
+            const li = this.parentElement;
+            li.classList.add("removing");
+            setTimeout(()=>{
+                li.remove();
+                updateStats();
+                save();
+            },300);
+        };
+    });
+}
+let isCompletedShown = false;
+
+function updateStats(){
+    const total = document.querySelectorAll("li").length;
+    const completed = document.querySelectorAll("li.completed").length;
+    const pending = total - completed;
+
+    pendingCount.textContent = "Pending: " + pending;
+    completedCount.textContent = "Completed: " + completed;
+
+    if(pending === 0 && total>0){
+        reminder.textContent = "🎉 All tasks finished! Great job!";
+        showCelebration();
+         if(!isCompletedShown){
+            showPopup();   // ✅ popup appears
+            isCompletedShown = true;
+         }
+    }else if(pending > 0){
+        reminder.textContent = "⚡ You have " + pending + " task(s) to finish!";
+        isCompletedShown = false;
+    }else{
+        reminder.textContent = "Add your tasks to get started!";
+        isCompletedShown = false;
+    }
+}
+function showCelebration(){
+    
+    const msg = document.createElement("div");
+    msg.className = "celebrate";
+
+    const messages = [
+        "🎉 Awesome! You finished everything!",
+        "🔥 Great job! Keep it up!",
+        "💪 You're super productive today!",
+        "🌟 Amazing work! All tasks done!",
+        "🚀 You nailed it!"
+    ];
+
+    msg.textContent = messages[Math.floor(Math.random() * messages.length)];
+
+    document.body.appendChild(msg);
+
+    setTimeout(() => {
+        msg.remove();
+    }, 3000);
+}
+function showPopup(){
+    const popup = document.createElement("div");
+    popup.className = "celebrate";
+
+    popup.textContent = "🎉 Congratulations! You completed all tasks!";
+
+    document.body.appendChild(popup);
+
+    setTimeout(() => {
+        popup.remove();
+    }, 3000);
+}
+
+// enter key
+input.addEventListener("keypress", function(e){
+    if(e.key==="Enter") addTask();
+});
+</script>
+
+</body>
+</html>
